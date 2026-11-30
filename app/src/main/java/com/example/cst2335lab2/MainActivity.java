@@ -1,225 +1,106 @@
 package com.example.cst2335lab2;
 
 import android.content.Intent;
-import android.os.AsyncTask;
 import android.os.Bundle;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.BaseAdapter;
-import android.widget.ListView;
-import android.widget.TextView;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.ActionBarDrawerToggle;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
+import com.google.android.material.navigation.NavigationView;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.util.ArrayList;
+public class MainActivity extends AppCompatActivity
+        implements NavigationView.OnNavigationItemSelectedListener {
 
-public class MainActivity extends AppCompatActivity {
-
-    private final ArrayList<JSONObject> characters =
-            new ArrayList<>();
-
-    private CharacterAdapter adapter;
-
-    private static final String API_URL =
-            "https://swapi.dev/api/people/?format=json";
+    private DrawerLayout drawerLayout;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        ListView characterList =
-                findViewById(R.id.characterList);
+        Toolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
 
-        adapter = new CharacterAdapter();
-        characterList.setAdapter(adapter);
+        drawerLayout = findViewById(R.id.drawer_layout);
 
-        characterList.setOnItemClickListener(
-                (parent, view, position, id) -> {
+        NavigationView navigationView =
+                findViewById(R.id.navigation_view);
 
-                    JSONObject character =
-                            characters.get(position);
+        navigationView.setNavigationItemSelectedListener(this);
 
-                    String name =
-                            character.optString("name");
+        ActionBarDrawerToggle toggle =
+                new ActionBarDrawerToggle(
+                        this,
+                        drawerLayout,
+                        toolbar,
+                        R.string.drawer_open,
+                        R.string.drawer_close
+                );
 
-                    String height =
-                            character.optString("height");
-
-                    String mass =
-                            character.optString("mass");
-
-                    View fragmentContainer =
-                            findViewById(R.id.fragmentContainer);
-
-                    if (fragmentContainer != null) {
-
-                        DetailsFragment fragment =
-                                DetailsFragment.newInstance(
-                                        name, height, mass);
-
-                        getSupportFragmentManager()
-                                .beginTransaction()
-                                .replace(
-                                        R.id.fragmentContainer,
-                                        fragment)
-                                .commit();
-
-                    } else {
-
-                        Intent intent = new Intent(
-                                MainActivity.this,
-                                EmptyActivity.class);
-
-                        Bundle bundle = new Bundle();
-
-                        bundle.putString("name", name);
-                        bundle.putString("height", height);
-                        bundle.putString("mass", mass);
-
-                        intent.putExtras(bundle);
-
-                        startActivity(intent);
-                    }
-                });
-
-        new DownloadCharacters().execute(API_URL);
+        drawerLayout.addDrawerListener(toggle);
+        toggle.syncState();
     }
 
-    private class DownloadCharacters
-            extends AsyncTask<String, Void, JSONArray> {
-
-        @Override
-        protected JSONArray doInBackground(
-                String... urls) {
-
-            HttpURLConnection connection = null;
-
-            try {
-                URL url = new URL(urls[0]);
-
-                connection = (HttpURLConnection)
-                        url.openConnection();
-
-                connection.setConnectTimeout(15000);
-                connection.setReadTimeout(15000);
-                connection.setRequestMethod("GET");
-
-                StringBuilder response =
-                        new StringBuilder();
-
-                try (BufferedReader reader =
-                             new BufferedReader(
-                                     new InputStreamReader(
-                                             connection.getInputStream()))) {
-
-                    String line;
-
-                    while ((line = reader.readLine()) != null) {
-                        response.append(line);
-                    }
-                }
-
-                JSONObject json =
-                        new JSONObject(response.toString());
-
-                return json.getJSONArray("results");
-
-            } catch (Exception e) {
-
-                android.util.Log.e(
-                        "Lab7StarWars",
-                        "Unable to retrieve characters",
-                        e);
-
-                return null;
-
-            } finally {
-
-                if (connection != null) {
-                    connection.disconnect();
-                }
-            }
-        }
-
-        @Override
-        protected void onPostExecute(JSONArray result) {
-
-            if (result == null) {
-
-                Toast.makeText(
-                        MainActivity.this,
-                        "Unable to load characters",
-                        Toast.LENGTH_LONG).show();
-
-                return;
-            }
-
-            characters.clear();
-
-            for (int i = 0; i < result.length(); i++) {
-
-                JSONObject character =
-                        result.optJSONObject(i);
-
-                if (character != null) {
-                    characters.add(character);
-                }
-            }
-
-            adapter.notifyDataSetChanged();
-        }
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.toolbar_menu, menu);
+        return true;
     }
 
-    private class CharacterAdapter extends BaseAdapter {
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
 
-        @Override
-        public int getCount() {
-            return characters.size();
+        int id = item.getItemId();
+
+        if (id == R.id.item1) {
+            Toast.makeText(this,
+                    "You clicked on item 1",
+                    Toast.LENGTH_SHORT).show();
+            return true;
+
+        } else if (id == R.id.item2) {
+            Toast.makeText(this,
+                    "You clicked on item 2",
+                    Toast.LENGTH_SHORT).show();
+            return true;
+
+        } else if (id == R.id.item3) {
+            Toast.makeText(this,
+                    "You clicked on item 3",
+                    Toast.LENGTH_SHORT).show();
+            return true;
         }
 
-        @Override
-        public Object getItem(int position) {
-            return characters.get(position);
+        return super.onOptionsItemSelected(item);
+    }
+
+    @Override
+    public boolean onNavigationItemSelected(@NonNull MenuItem item) {
+
+        int id = item.getItemId();
+
+        drawerLayout.closeDrawer(GravityCompat.START);
+
+        if (id == R.id.nav_home) {
+            return true;
+
+        } else if (id == R.id.nav_dad_joke) {
+            Intent intent = new Intent(this, DadJoke.class);
+            startActivity(intent);
+            return true;
+
+        } else if (id == R.id.nav_exit) {
+            finishAffinity();
+            return true;
         }
 
-        @Override
-        public long getItemId(int position) {
-            return position;
-        }
-
-        @Override
-        public View getView(
-                int position,
-                View convertView,
-                ViewGroup parent) {
-
-            TextView textView;
-
-            if (convertView instanceof TextView) {
-
-                textView = (TextView) convertView;
-
-            } else {
-
-                textView = new TextView(MainActivity.this);
-
-                textView.setTextSize(20);
-            }
-
-            textView.setText(
-                    characters.get(position)
-                            .optString("name"));
-
-            return textView;
-        }
+        return false;
     }
 }
