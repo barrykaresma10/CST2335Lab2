@@ -1,12 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="love_android">J’aime Android</string>
-    <string name="switch_on_off">Activer/désactiver</string>
-    <string name="press_me">Appuyez-moi</string>
-    <string name="check_this_out">Cochez ceci !</string>
-
-    <string name="toast_message">L’étiquette a été mise à jour.</string>
-    <string name="checkbox_now">La case à cocher est maintenant</string>
-    <string name="on">activée</string>
-    <string name="off">désactivée</string>
-    <string name="undo">Annuler</string>
+    <string name="app_name">CST2335 Laboratoire 3</string>
+    <string name="enter_name">Entrez votre nom</string>
+    <string name="next_button">Suivant</string>
+    <string name="welcome">Bienvenue !</string>
+    <string name="welcome_name">Bienvenue %1$s !</string>
+    <string name="thank_you">Merci</string>
+    <string name="dont_call_me_that">Ne m\'appelez pas comme ça</string>
 </resources>

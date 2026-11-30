@@ -1,62 +1,87 @@
+
 package com.example.cst2335lab2;
 
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
-
-import com.google.android.material.snackbar.Snackbar;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 public class MainActivity extends AppCompatActivity {
+
+    private EditText nameInput;
+    private SharedPreferences preferences;
+
+    private static final int REQUEST_NAME = 100;
+    private static final String PREFS_NAME = "Lab3Preferences";
+    private static final String KEY_NAME = "userName";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
 
-        setContentView(R.layout.activity_main_contraint);
+        ViewCompat.setOnApplyWindowInsetsListener(
+                findViewById(R.id.main), (v, insets) -> {
+                    Insets bars = insets.getInsets(
+                            WindowInsetsCompat.Type.systemBars());
+                    v.setPadding(bars.left + 8, bars.top + 8,
+                            bars.right + 8, bars.bottom + 8);
+                    return insets;
+                });
 
-        TextView textView = findViewById(R.id.textView);
-        EditText editText = findViewById(R.id.editText);
-        Button button = findViewById(R.id.button);
-        CheckBox checkBox = findViewById(R.id.checkBox);
+        nameInput = findViewById(R.id.nameInput);
+        Button nextButton = findViewById(R.id.nextButton);
 
-        // Press Me button
-        button.setOnClickListener(v -> {
+        preferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
 
-            // Put the EditText text into the TextView
-            textView.setText(editText.getText().toString());
+        // Load the previously saved name.
+        String savedName = preferences.getString(KEY_NAME, "");
+        nameInput.setText(savedName);
 
-            // Show Toast
-            Toast.makeText(
-                    MainActivity.this,
-                    getResources().getString(R.string.toast_message),
-                    Toast.LENGTH_SHORT
-            ).show();
+        // Open NameActivity and pass the entered name.
+        nextButton.setOnClickListener(v -> {
+            String name = nameInput.getText().toString();
+
+            Intent intent = new Intent(
+                    MainActivity.this, NameActivity.class);
+
+            intent.putExtra(KEY_NAME, name);
+
+            startActivityForResult(intent, REQUEST_NAME);
         });
+    }
 
-        // Checkbox changed listener
-        checkBox.setOnCheckedChangeListener((cb, b) -> {
+    @Override
+    protected void onPause() {
+        super.onPause();
 
-            String state;
+        // Save the current name before leaving the activity.
+        SharedPreferences.Editor editor = preferences.edit();
+        editor.putString(KEY_NAME, nameInput.getText().toString());
+        editor.apply();
+    }
 
-            if (b) {
-                state = getResources().getString(R.string.on);
-            } else {
-                state = getResources().getString(R.string.off);
+    @Override
+    protected void onActivityResult(int requestCode,
+                                    int resultCode,
+                                    Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == REQUEST_NAME) {
+            if (resultCode == 1) {
+                // The user accepted the name.
+                finish();
+            } else if (resultCode == 0) {
+                // Allow the user to change the name.
+                nameInput.requestFocus();
+                nameInput.selectAll();
             }
-
-            Snackbar.make(
-                    cb,
-                    getResources().getString(R.string.checkbox_now) + " " + state,
-                    Snackbar.LENGTH_LONG
-            ).setAction(
-                    getResources().getString(R.string.undo),
-                    click -> cb.setChecked(!b)
-            ).show();
-        });
+        }
     }
 }
