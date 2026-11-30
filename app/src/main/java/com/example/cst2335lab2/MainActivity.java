@@ -1,279 +1,211 @@
 package com.example.cst2335lab2;
 
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.os.AsyncTask;
 import android.os.Bundle;
-import android.content.ContentValues;
-import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
-import android.graphics.Color;
 import android.util.Log;
-import android.view.View;
-import android.view.ViewGroup;
-import android.view.LayoutInflater;
-import android.widget.BaseAdapter;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.ListView;
-import android.widget.Switch;
-import android.widget.TextView;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AlertDialog;
 
-import java.util.ArrayList;
-import java.util.Arrays;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String TAG = "Lab5Database";
+    private static final String TAG = "Lab6CatImages";
 
-    private final ArrayList<ToDoItem> tasks = new ArrayList<>();
-
-    private ToDoAdapter adapter;
-    private DatabaseHelper dbHelper;
-    private SQLiteDatabase db;
+    private ImageView catImage;
+    private ProgressBar progressBar;
+    private CatImages catImagesTask;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        EditText taskInput = findViewById(R.id.taskInput);
-        Switch urgentSwitch = findViewById(R.id.urgentSwitch);
-        Button addButton = findViewById(R.id.addButton);
-        ListView taskList = findViewById(R.id.taskList);
+        catImage = findViewById(R.id.catImage);
+        progressBar = findViewById(R.id.progressBar);
 
-        dbHelper = new DatabaseHelper(this);
-        db = dbHelper.getWritableDatabase();
-
-        loadTasksFromDatabase();
-
-        adapter = new ToDoAdapter();
-        taskList.setAdapter(adapter);
-
-        addButton.setOnClickListener(v -> {
-
-            String task = taskInput.getText().toString().trim();
-
-            if (!task.isEmpty()) {
-
-                boolean urgent = urgentSwitch.isChecked();
-
-                ContentValues values = new ContentValues();
-
-                values.put(DatabaseHelper.COL_TASK, task);
-                values.put(DatabaseHelper.COL_URGENT,
-                        urgent ? 1 : 0);
-
-                long id = db.insert(
-                        DatabaseHelper.TABLE_NAME,
-                        null,
-                        values
-                );
-
-                if (id != -1) {
-
-                    tasks.add(new ToDoItem(id, task, urgent));
-
-                    adapter.notifyDataSetChanged();
-
-                    taskInput.setText("");
-
-                } else {
-                    Log.e(TAG, "Failed to insert task");
-                }
-            }
-        });
-
-        taskList.setOnItemLongClickListener(
-                (parent, view, position, id) -> {
-
-                    ToDoItem selectedTask = tasks.get(position);
-
-                    new AlertDialog.Builder(MainActivity.this)
-                            .setTitle(R.string.delete_title)
-                            .setMessage(getString(
-                                    R.string.delete_message,
-                                    position
-                            ))
-                            .setPositiveButton(
-                                    R.string.yes,
-                                    (dialog, which) -> {
-
-                                        int deletedRows = db.delete(
-                                                DatabaseHelper.TABLE_NAME,
-                                                DatabaseHelper.COL_ID + " = ?",
-                                                new String[]{
-                                                        String.valueOf(
-                                                                selectedTask.getId()
-                                                        )
-                                                }
-                                        );
-
-                                        if (deletedRows > 0) {
-
-                                            tasks.remove(selectedTask);
-
-                                            adapter.notifyDataSetChanged();
-
-                                        } else {
-                                            Log.e(TAG,
-                                                    "Failed to delete task");
-                                        }
-                                    }
-                            )
-                            .setNegativeButton(
-                                    R.string.no,
-                                    (dialog, which) -> dialog.dismiss()
-                            )
-                            .show();
-
-                    return true;
-                });
+        catImagesTask = new CatImages();
+        catImagesTask.execute("https://cataas.com/cat?json=true");
     }
 
-    private void loadTasksFromDatabase() {
+    private class CatImages extends AsyncTask<String, Integer, String> {
 
-        tasks.clear();
+        private Bitmap bitmap;
 
-        try (Cursor cursor = db.query(
-                DatabaseHelper.TABLE_NAME,
-                null,
-                null,
-                null,
-                null,
-                null,
-                DatabaseHelper.COL_ID + " ASC"
-        )) {
+        @Override
+        protected String doInBackground(String... params) {
 
-            printCursor(cursor);
+            while (!isCancelled()) {
 
-            int idIndex = cursor.getColumnIndexOrThrow(
-                    DatabaseHelper.COL_ID);
+                try {
+                    URL jsonUrl = new URL(params[0]);
 
-            int taskIndex = cursor.getColumnIndexOrThrow(
-                    DatabaseHelper.COL_TASK);
+                    HttpURLConnection connection =
+                            (HttpURLConnection) jsonUrl.openConnection();
 
-            int urgentIndex = cursor.getColumnIndexOrThrow(
-                    DatabaseHelper.COL_URGENT);
+                    connection.setConnectTimeout(15000);
+                    connection.setReadTimeout(15000);
 
-            cursor.moveToPosition(-1);
+                    StringBuilder response = new StringBuilder();
 
-            while (cursor.moveToNext()) {
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(
+                                    connection.getInputStream()))) {
 
-                long id = cursor.getLong(idIndex);
+                        String line;
 
-                String task = cursor.getString(taskIndex);
+                        while ((line = reader.readLine()) != null) {
+                            response.append(line);
+                        }
 
-                boolean urgent = cursor.getInt(urgentIndex) == 1;
+                    } finally {
+                        connection.disconnect();
+                    }
 
-                tasks.add(new ToDoItem(id, task, urgent));
-            }
-        }
-    }
+                    JSONObject json =
+                            new JSONObject(response.toString());
 
-    public void printCursor(Cursor c) {
+                    String id = json.optString(
+                            "id", json.optString("_id"));
 
-        Log.d(TAG, "Database version: " + db.getVersion());
+                    if (id.isEmpty()) {
+                        throw new Exception("Missing cat image ID");
+                    }
 
-        Log.d(TAG, "Number of columns: " + c.getColumnCount());
+                    String imageUrl = json.optString(
+                            "url", "/cat/" + id);
 
-        Log.d(TAG, "Column names: "
-                + Arrays.toString(c.getColumnNames()));
+                    if (!imageUrl.startsWith("http")) {
+                        imageUrl = new URL(
+                                jsonUrl, imageUrl).toString();
+                    }
 
-        Log.d(TAG, "Number of results: " + c.getCount());
+                    File imageFile = new File(
+                            getFilesDir(), id + ".jpg");
 
-        int originalPosition = c.getPosition();
+                    bitmap = null;
 
-        c.moveToPosition(-1);
+                    if (imageFile.exists()) {
 
-        while (c.moveToNext()) {
+                        bitmap = BitmapFactory.decodeFile(
+                                imageFile.getAbsolutePath());
 
-            StringBuilder row = new StringBuilder();
+                        if (bitmap != null) {
+                            Log.d(TAG, "Loaded local image: " + id);
+                        }
+                    }
 
-            row.append("Row ")
-                    .append(c.getPosition())
-                    .append(": ");
+                    if (bitmap == null) {
 
-            for (int i = 0; i < c.getColumnCount(); i++) {
+                        URL url = new URL(imageUrl);
 
-                row.append(c.getColumnName(i))
-                        .append("=")
-                        .append(c.getString(i));
+                        HttpURLConnection imageConnection =
+                                (HttpURLConnection) url.openConnection();
 
-                if (i < c.getColumnCount() - 1) {
-                    row.append(", ");
+                        imageConnection.setConnectTimeout(15000);
+                        imageConnection.setReadTimeout(15000);
+
+                        try (InputStream input =
+                                     imageConnection.getInputStream()) {
+
+                            bitmap = BitmapFactory.decodeStream(input);
+
+                        } finally {
+                            imageConnection.disconnect();
+                        }
+
+                        if (bitmap != null) {
+
+                            try (FileOutputStream output =
+                                         new FileOutputStream(imageFile)) {
+
+                                if (!bitmap.compress(
+                                        Bitmap.CompressFormat.JPEG,
+                                        100,
+                                        output)) {
+
+                                    throw new Exception(
+                                            "Unable to save image");
+                                }
+                            }
+
+                            Log.d(TAG, "Downloaded and saved: " + id);
+                        }
+                    }
+
+                    if (bitmap == null) {
+                        throw new Exception("Unable to decode image");
+                    }
+
+                    publishProgress(-1);
+
+                    for (int i = 0; i <= 100; i++) {
+
+                        if (isCancelled()) {
+                            return "Cancelled";
+                        }
+
+                        publishProgress(i);
+                        Thread.sleep(50);
+                    }
+
+                } catch (InterruptedException e) {
+
+                    return "Cancelled";
+
+                } catch (Exception e) {
+
+                    Log.e(TAG, "Error loading cat image", e);
+
+                    try {
+                        Thread.sleep(2000);
+                    } catch (InterruptedException interrupted) {
+                        return "Cancelled";
+                    }
                 }
             }
 
-            Log.d(TAG, row.toString());
+            return "Finished";
         }
 
-        c.moveToPosition(originalPosition);
+        @Override
+        protected void onProgressUpdate(Integer... values) {
+
+            if (isCancelled()) {
+                return;
+            }
+
+            if (values[0] == -1) {
+
+                catImage.setImageBitmap(bitmap);
+                progressBar.setProgress(0);
+
+            } else {
+
+                progressBar.setProgress(values[0]);
+            }
+        }
     }
 
     @Override
     protected void onDestroy() {
 
-        if (dbHelper != null) {
-            dbHelper.close();
+        if (catImagesTask != null) {
+            catImagesTask.cancel(true);
         }
 
         super.onDestroy();
-    }
-
-    private class ToDoAdapter extends BaseAdapter {
-
-        @Override
-        public int getCount() {
-            return tasks.size();
-        }
-
-        @Override
-        public ToDoItem getItem(int position) {
-            return tasks.get(position);
-        }
-
-        @Override
-        public long getItemId(int position) {
-            return getItem(position).getId();
-        }
-
-        @Override
-        public View getView(
-                int position,
-                View convertView,
-                ViewGroup parent) {
-
-            if (convertView == null) {
-
-                convertView = LayoutInflater
-                        .from(MainActivity.this)
-                        .inflate(
-                                R.layout.task_row,
-                                parent,
-                                false
-                        );
-            }
-
-            TextView taskText =
-                    convertView.findViewById(R.id.taskText);
-
-            ToDoItem item = getItem(position);
-
-            taskText.setText(item.getTask());
-
-            if (item.isUrgent()) {
-
-                convertView.setBackgroundColor(Color.RED);
-                taskText.setTextColor(Color.WHITE);
-
-            } else {
-
-                convertView.setBackgroundColor(Color.WHITE);
-                taskText.setTextColor(Color.BLACK);
-            }
-
-            return convertView;
-        }
     }
 }
