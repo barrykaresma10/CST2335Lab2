@@ -1,211 +1,225 @@
 package com.example.cst2335lab2;
 
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
+import android.content.Intent;
 import android.os.AsyncTask;
 import android.os.Bundle;
-import android.util.Log;
-import android.widget.ImageView;
-import android.widget.ProgressBar;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.ListView;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String TAG = "Lab6CatImages";
+    private final ArrayList<JSONObject> characters =
+            new ArrayList<>();
 
-    private ImageView catImage;
-    private ProgressBar progressBar;
-    private CatImages catImagesTask;
+    private CharacterAdapter adapter;
+
+    private static final String API_URL =
+            "https://swapi.dev/api/people/?format=json";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        catImage = findViewById(R.id.catImage);
-        progressBar = findViewById(R.id.progressBar);
+        ListView characterList =
+                findViewById(R.id.characterList);
 
-        catImagesTask = new CatImages();
-        catImagesTask.execute("https://cataas.com/cat?json=true");
+        adapter = new CharacterAdapter();
+        characterList.setAdapter(adapter);
+
+        characterList.setOnItemClickListener(
+                (parent, view, position, id) -> {
+
+                    JSONObject character =
+                            characters.get(position);
+
+                    String name =
+                            character.optString("name");
+
+                    String height =
+                            character.optString("height");
+
+                    String mass =
+                            character.optString("mass");
+
+                    View fragmentContainer =
+                            findViewById(R.id.fragmentContainer);
+
+                    if (fragmentContainer != null) {
+
+                        DetailsFragment fragment =
+                                DetailsFragment.newInstance(
+                                        name, height, mass);
+
+                        getSupportFragmentManager()
+                                .beginTransaction()
+                                .replace(
+                                        R.id.fragmentContainer,
+                                        fragment)
+                                .commit();
+
+                    } else {
+
+                        Intent intent = new Intent(
+                                MainActivity.this,
+                                EmptyActivity.class);
+
+                        Bundle bundle = new Bundle();
+
+                        bundle.putString("name", name);
+                        bundle.putString("height", height);
+                        bundle.putString("mass", mass);
+
+                        intent.putExtras(bundle);
+
+                        startActivity(intent);
+                    }
+                });
+
+        new DownloadCharacters().execute(API_URL);
     }
 
-    private class CatImages extends AsyncTask<String, Integer, String> {
-
-        private Bitmap bitmap;
+    private class DownloadCharacters
+            extends AsyncTask<String, Void, JSONArray> {
 
         @Override
-        protected String doInBackground(String... params) {
+        protected JSONArray doInBackground(
+                String... urls) {
 
-            while (!isCancelled()) {
+            HttpURLConnection connection = null;
 
-                try {
-                    URL jsonUrl = new URL(params[0]);
+            try {
+                URL url = new URL(urls[0]);
 
-                    HttpURLConnection connection =
-                            (HttpURLConnection) jsonUrl.openConnection();
+                connection = (HttpURLConnection)
+                        url.openConnection();
 
-                    connection.setConnectTimeout(15000);
-                    connection.setReadTimeout(15000);
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(15000);
+                connection.setRequestMethod("GET");
 
-                    StringBuilder response = new StringBuilder();
+                StringBuilder response =
+                        new StringBuilder();
 
-                    try (BufferedReader reader = new BufferedReader(
-                            new InputStreamReader(
-                                    connection.getInputStream()))) {
+                try (BufferedReader reader =
+                             new BufferedReader(
+                                     new InputStreamReader(
+                                             connection.getInputStream()))) {
 
-                        String line;
+                    String line;
 
-                        while ((line = reader.readLine()) != null) {
-                            response.append(line);
-                        }
-
-                    } finally {
-                        connection.disconnect();
-                    }
-
-                    JSONObject json =
-                            new JSONObject(response.toString());
-
-                    String id = json.optString(
-                            "id", json.optString("_id"));
-
-                    if (id.isEmpty()) {
-                        throw new Exception("Missing cat image ID");
-                    }
-
-                    String imageUrl = json.optString(
-                            "url", "/cat/" + id);
-
-                    if (!imageUrl.startsWith("http")) {
-                        imageUrl = new URL(
-                                jsonUrl, imageUrl).toString();
-                    }
-
-                    File imageFile = new File(
-                            getFilesDir(), id + ".jpg");
-
-                    bitmap = null;
-
-                    if (imageFile.exists()) {
-
-                        bitmap = BitmapFactory.decodeFile(
-                                imageFile.getAbsolutePath());
-
-                        if (bitmap != null) {
-                            Log.d(TAG, "Loaded local image: " + id);
-                        }
-                    }
-
-                    if (bitmap == null) {
-
-                        URL url = new URL(imageUrl);
-
-                        HttpURLConnection imageConnection =
-                                (HttpURLConnection) url.openConnection();
-
-                        imageConnection.setConnectTimeout(15000);
-                        imageConnection.setReadTimeout(15000);
-
-                        try (InputStream input =
-                                     imageConnection.getInputStream()) {
-
-                            bitmap = BitmapFactory.decodeStream(input);
-
-                        } finally {
-                            imageConnection.disconnect();
-                        }
-
-                        if (bitmap != null) {
-
-                            try (FileOutputStream output =
-                                         new FileOutputStream(imageFile)) {
-
-                                if (!bitmap.compress(
-                                        Bitmap.CompressFormat.JPEG,
-                                        100,
-                                        output)) {
-
-                                    throw new Exception(
-                                            "Unable to save image");
-                                }
-                            }
-
-                            Log.d(TAG, "Downloaded and saved: " + id);
-                        }
-                    }
-
-                    if (bitmap == null) {
-                        throw new Exception("Unable to decode image");
-                    }
-
-                    publishProgress(-1);
-
-                    for (int i = 0; i <= 100; i++) {
-
-                        if (isCancelled()) {
-                            return "Cancelled";
-                        }
-
-                        publishProgress(i);
-                        Thread.sleep(50);
-                    }
-
-                } catch (InterruptedException e) {
-
-                    return "Cancelled";
-
-                } catch (Exception e) {
-
-                    Log.e(TAG, "Error loading cat image", e);
-
-                    try {
-                        Thread.sleep(2000);
-                    } catch (InterruptedException interrupted) {
-                        return "Cancelled";
+                    while ((line = reader.readLine()) != null) {
+                        response.append(line);
                     }
                 }
-            }
 
-            return "Finished";
+                JSONObject json =
+                        new JSONObject(response.toString());
+
+                return json.getJSONArray("results");
+
+            } catch (Exception e) {
+
+                android.util.Log.e(
+                        "Lab7StarWars",
+                        "Unable to retrieve characters",
+                        e);
+
+                return null;
+
+            } finally {
+
+                if (connection != null) {
+                    connection.disconnect();
+                }
+            }
         }
 
         @Override
-        protected void onProgressUpdate(Integer... values) {
+        protected void onPostExecute(JSONArray result) {
 
-            if (isCancelled()) {
+            if (result == null) {
+
+                Toast.makeText(
+                        MainActivity.this,
+                        "Unable to load characters",
+                        Toast.LENGTH_LONG).show();
+
                 return;
             }
 
-            if (values[0] == -1) {
+            characters.clear();
 
-                catImage.setImageBitmap(bitmap);
-                progressBar.setProgress(0);
+            for (int i = 0; i < result.length(); i++) {
 
-            } else {
+                JSONObject character =
+                        result.optJSONObject(i);
 
-                progressBar.setProgress(values[0]);
+                if (character != null) {
+                    characters.add(character);
+                }
             }
+
+            adapter.notifyDataSetChanged();
         }
     }
 
-    @Override
-    protected void onDestroy() {
+    private class CharacterAdapter extends BaseAdapter {
 
-        if (catImagesTask != null) {
-            catImagesTask.cancel(true);
+        @Override
+        public int getCount() {
+            return characters.size();
         }
 
-        super.onDestroy();
+        @Override
+        public Object getItem(int position) {
+            return characters.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
+
+        @Override
+        public View getView(
+                int position,
+                View convertView,
+                ViewGroup parent) {
+
+            TextView textView;
+
+            if (convertView instanceof TextView) {
+
+                textView = (TextView) convertView;
+
+            } else {
+
+                textView = new TextView(MainActivity.this);
+
+                textView.setTextSize(20);
+            }
+
+            textView.setText(
+                    characters.get(position)
+                            .optString("name"));
+
+            return textView;
+        }
     }
 }
