@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <string name="app_name">CST2335 Lab 4</string>
+    <string name="app_name">CST2335 Lab 5</string>
     <string name="enter_name">Enter your name</string>
     <string name="next_button">Next</string>
     <string name="welcome">Welcome!</string>
