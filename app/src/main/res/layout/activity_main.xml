@@ -1,31 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="8dp">
-
-    <TextView
-        android:id="@+id/nameLabel"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/enter_name"
-        android:textSize="16sp" />
+    android:fitsSystemWindows="true"
+    android:padding="16dp">
 
     <EditText
-        android:id="@+id/nameInput"
-        android:layout_width="220dp"
+        android:id="@+id/taskInput"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:inputType="textPersonName"
-        android:singleLine="true"
-        android:layout_marginTop="8dp" />
+        android:hint="@string/enter_task"
+        android:inputType="textCapSentences"
+        android:importantForAutofill="no" />
 
-    <Button
-        android:id="@+id/nextButton"
+    <Switch
+        android:id="@+id/urgentSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="@string/next_button" />
+        android:minHeight="48dp"
+        android:text="@string/urgent" />
+
+    <Button
+        android:id="@+id/addButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/add" />
+
+    <ListView
+        android:id="@+id/taskList"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:dividerHeight="1dp" />
 
 </LinearLayout>

@@ -1,87 +1,132 @@
-
 package com.example.cst2335lab2;
 
-import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.graphics.Color;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.LayoutInflater;
+import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ListView;
+import android.widget.Switch;
+import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
+import androidx.appcompat.app.AlertDialog;
+
+import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
 
-    private EditText nameInput;
-    private SharedPreferences preferences;
-
-    private static final int REQUEST_NAME = 100;
-    private static final String PREFS_NAME = "Lab3Preferences";
-    private static final String KEY_NAME = "userName";
+    private final ArrayList<ToDoItem> tasks = new ArrayList<>();
+    private ToDoAdapter adapter;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        ViewCompat.setOnApplyWindowInsetsListener(
-                findViewById(R.id.main), (v, insets) -> {
-                    Insets bars = insets.getInsets(
-                            WindowInsetsCompat.Type.systemBars());
-                    v.setPadding(bars.left + 8, bars.top + 8,
-                            bars.right + 8, bars.bottom + 8);
-                    return insets;
-                });
+        EditText taskInput = findViewById(R.id.taskInput);
+        Switch urgentSwitch = findViewById(R.id.urgentSwitch);
+        Button addButton = findViewById(R.id.addButton);
+        ListView taskList = findViewById(R.id.taskList);
 
-        nameInput = findViewById(R.id.nameInput);
-        Button nextButton = findViewById(R.id.nextButton);
+        adapter = new ToDoAdapter();
+        taskList.setAdapter(adapter);
 
-        preferences = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        addButton.setOnClickListener(v -> {
 
-        // Load the previously saved name.
-        String savedName = preferences.getString(KEY_NAME, "");
-        nameInput.setText(savedName);
+            String task = taskInput.getText().toString().trim();
 
-        // Open NameActivity and pass the entered name.
-        nextButton.setOnClickListener(v -> {
-            String name = nameInput.getText().toString();
+            if (!task.isEmpty()) {
 
-            Intent intent = new Intent(
-                    MainActivity.this, NameActivity.class);
+                tasks.add(new ToDoItem(
+                        task,
+                        urgentSwitch.isChecked()
+                ));
 
-            intent.putExtra(KEY_NAME, name);
+                adapter.notifyDataSetChanged();
 
-            startActivityForResult(intent, REQUEST_NAME);
-        });
-    }
-
-    @Override
-    protected void onPause() {
-        super.onPause();
-
-        // Save the current name before leaving the activity.
-        SharedPreferences.Editor editor = preferences.edit();
-        editor.putString(KEY_NAME, nameInput.getText().toString());
-        editor.apply();
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode,
-                                    int resultCode,
-                                    Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        if (requestCode == REQUEST_NAME) {
-            if (resultCode == 1) {
-                // The user accepted the name.
-                finish();
-            } else if (resultCode == 0) {
-                // Allow the user to change the name.
-                nameInput.requestFocus();
-                nameInput.selectAll();
+                taskInput.setText("");
             }
+        });
+
+        taskList.setOnItemLongClickListener(
+                (parent, view, position, id) -> {
+
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle(R.string.delete_title)
+                            .setMessage(getString(
+                                    R.string.delete_message,
+                                    position
+                            ))
+                            .setPositiveButton(
+                                    R.string.yes,
+                                    (dialog, which) -> {
+                                        tasks.remove(position);
+                                        adapter.notifyDataSetChanged();
+                                    }
+                            )
+                            .setNegativeButton(
+                                    R.string.no,
+                                    (dialog, which) -> dialog.dismiss()
+                            )
+                            .show();
+
+                    return true;
+                });
+    }
+
+    private class ToDoAdapter extends BaseAdapter {
+
+        @Override
+        public int getCount() {
+            return tasks.size();
+        }
+
+        @Override
+        public ToDoItem getItem(int position) {
+            return tasks.get(position);
+        }
+
+        @Override
+        public long getItemId(int position) {
+            return position;
+        }
+
+        @Override
+        public View getView(
+                int position,
+                View convertView,
+                ViewGroup parent) {
+
+            if (convertView == null) {
+                convertView = LayoutInflater
+                        .from(MainActivity.this)
+                        .inflate(
+                                R.layout.task_row,
+                                parent,
+                                false
+                        );
+            }
+
+            TextView taskText =
+                    convertView.findViewById(R.id.taskText);
+
+            ToDoItem item = getItem(position);
+
+            taskText.setText(item.getTask());
+
+            if (item.isUrgent()) {
+                convertView.setBackgroundColor(Color.RED);
+                taskText.setTextColor(Color.WHITE);
+            } else {
+                convertView.setBackgroundColor(Color.WHITE);
+                taskText.setTextColor(Color.BLACK);
+            }
+
+            return convertView;
         }
     }
 }

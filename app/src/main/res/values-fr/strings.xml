@@ -1,10 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CST2335 Laboratoire 3</string>
+
+    <string name="app_name">CST2335 Laboratoire 4</string>
     <string name="enter_name">Entrez votre nom</string>
     <string name="next_button">Suivant</string>
     <string name="welcome">Bienvenue !</string>
     <string name="welcome_name">Bienvenue %1$s !</string>
     <string name="thank_you">Merci</string>
     <string name="dont_call_me_that">Ne m\'appelez pas comme ça</string>
+
+    <string name="enter_task">Entrez une tâche</string>
+    <string name="urgent">Urgent</string>
+    <string name="add">Ajouter</string>
+
+    <string name="delete_title">Supprimer la tâche</string>
+    <string name="delete_message">Voulez-vous supprimer l\'élément %1$d ?</string>
+    <string name="yes">Oui</string>
+    <string name="no">Non</string>
+
 </resources>
