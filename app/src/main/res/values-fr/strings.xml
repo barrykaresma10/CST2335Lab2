@@ -9,12 +9,12 @@
     <string name="thank_you">Merci</string>
     <string name="dont_call_me_that">Ne m\'appelez pas comme ça</string>
 
-    <string name="enter_task">Entrez une tâche</string>
+    <string name="enter_task">Tapez ici</string>
     <string name="urgent">Urgent</string>
     <string name="add">Ajouter</string>
 
-    <string name="delete_title">Supprimer la tâche</string>
-    <string name="delete_message">Voulez-vous supprimer l\'élément %1$d ?</string>
+    <string name="delete_title">Voulez-vous supprimer cet élément ?</string>
+    <string name="delete_message">La ligne sélectionnée est : %1$d</string>
     <string name="yes">Oui</string>
     <string name="no">Non</string>
 
